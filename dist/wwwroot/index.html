@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Vocaiton</title>
+    <base href="/" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;900&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css?family=Material+Icons|Material+Icons+Outlined|Material+Icons+Two+Tone|Material+Icons+Round|Material+Icons+Sharp" rel="stylesheet">
+    <link href="_content/MudBlazor/MudBlazor.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="css/app.css" />
+  </head>
+
+  <body>
+    <div id="app">
+      <div class="app-loader">
+        <div class="loader-brand">vocaiton</div>
+        <div class="loader-spinner"></div>
+      </div>
+    </div>
+    <script src="_content/MudBlazor/MudBlazor.min.js"></script>
+    <script>
+      window.vocaitonUploadFile = async function (url, token, base64Data, fileName, contentType) {
+        const byteChars = atob(base64Data);
+        const byteArray = new Uint8Array(byteChars.length);
+        for (let i = 0; i < byteChars.length; i++) {
+          byteArray[i] = byteChars.charCodeAt(i);
+        }
+        const blob = new Blob([byteArray], { type: contentType || 'application/octet-stream' });
+        const formData = new FormData();
+        formData.append('resume', blob, fileName);
+        const resp = await fetch(url, {
+          method: 'POST',
+          headers: { 'Authorization': 'Bearer ' + token },
+          body: formData
+        });
+        const text = await resp.text();
+        if (!resp.ok) {
+          throw new Error('API error ' + resp.status + ': ' + text);
+        }
+        return text;
+      };
+    </script>
+    <script src="_framework/blazor.webassembly.js"></script>
+  </body>
+</html>

@@ -1,0 +1,23 @@
+{
+  "name": "dotnethackathon-application",
+  "version": "1.0.0",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Marwin5411-Winner/dotnetHackathon-application.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/Marwin5411-Winner/dotnetHackathon-application/issues"
+  },
+  "homepage": "https://github.com/Marwin5411-Winner/dotnetHackathon-application#readme",
+  "description": "",
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.10.0"
+  }
+}
