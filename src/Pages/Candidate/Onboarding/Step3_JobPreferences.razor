@@ -1,0 +1,46 @@
+<MudStack Spacing="4" Class="mt-2">
+    <MudText Typo="Typo.h6">Job Preferences</MudText>
+    <MudText Typo="Typo.body2" Color="Color.Secondary">
+        What kind of role and company are you looking for?
+    </MudText>
+
+    <MudTextField T="string" Value="@TargetRole" ValueChanged="OnTargetRoleChanged"
+                  Label="Target Role" Placeholder="e.g. Software Engineer"
+                  Variant="Variant.Outlined" />
+
+    <ChipTagInput Label="Target Industries" Placeholder="e.g. FinTech, Healthcare..."
+                  Values="_industries" ValuesChanged="OnIndustriesChanged" />
+
+    <MudSelect T="string" Value="@CompanySize" ValueChanged="OnCompanySizeChanged"
+               Label="Preferred Company Size" Variant="Variant.Outlined">
+        @foreach (var size in Models.Enums.CompanySize.All)
+        {
+            <MudSelectItem T="string" Value="@size">@size employees</MudSelectItem>
+        }
+    </MudSelect>
+</MudStack>
+
+@code {
+    [Parameter] public string? TargetRole { get; set; }
+    [Parameter] public EventCallback<string?> TargetRoleChanged { get; set; }
+    [Parameter] public string[]? TargetIndustries { get; set; }
+    [Parameter] public EventCallback<string[]> TargetIndustriesChanged { get; set; }
+    [Parameter] public string? CompanySize { get; set; }
+    [Parameter] public EventCallback<string?> CompanySizeChanged { get; set; }
+
+    private List<string> _industries = [];
+
+    protected override void OnParametersSet()
+    {
+        _industries = TargetIndustries?.ToList() ?? [];
+    }
+
+    private async Task OnTargetRoleChanged(string? val) => await TargetRoleChanged.InvokeAsync(val);
+    private async Task OnCompanySizeChanged(string? val) => await CompanySizeChanged.InvokeAsync(val);
+
+    private async Task OnIndustriesChanged(List<string> values)
+    {
+        _industries = values;
+        await TargetIndustriesChanged.InvokeAsync(values.ToArray());
+    }
+}

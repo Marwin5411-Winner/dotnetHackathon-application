@@ -1,0 +1,131 @@
+@page "/candidate/profile"
+@attribute [Authorize]
+@inject ApiClient ApiClient
+@inject ISnackbar Snackbar
+
+<MudContainer MaxWidth="MaxWidth.Medium">
+    <MudText Typo="Typo.h4" Class="mb-4">Edit Profile</MudText>
+
+    @if (_loading)
+    {
+        <MudSkeleton SkeletonType="SkeletonType.Rectangle" Height="400px" />
+    }
+    else
+    {
+        <MudPaper Class="pa-4" Elevation="1">
+            <MudStack Spacing="4">
+                <MudTextField T="string" @bind-Value="_model.TargetRole" Label="Target Role"
+                              Variant="Variant.Outlined" />
+
+                <ChipTagInput Label="Passions" Values="_passions" ValuesChanged="v => { _passions = v; _model.Passions = v.ToArray(); }" />
+                <ChipTagInput Label="Soft Skills" Values="_softSkills" ValuesChanged="v => { _softSkills = v; _model.SoftSkills = v.ToArray(); }" />
+                <ChipTagInput Label="Target Industries" Values="_industries" ValuesChanged="v => { _industries = v; _model.TargetIndustries = v.ToArray(); }" />
+                <ChipTagInput Label="Languages" Values="_languages" ValuesChanged="v => { _languages = v; _model.Languages = v.ToArray(); }" />
+
+                <MudText Typo="Typo.subtitle2">Collaboration (Solo ← → Team)</MudText>
+                <MudSlider T="int" @bind-Value="_collab" Min="0" Max="100" Step="5" Color="Color.Primary" />
+
+                <MudText Typo="Typo.subtitle2">Structure (Creative ← → Structured)</MudText>
+                <MudSlider T="int" @bind-Value="_struct" Min="0" Max="100" Step="5" Color="Color.Secondary" />
+
+                <MudText Typo="Typo.subtitle2">Risk (Averse ← → Taking)</MudText>
+                <MudSlider T="int" @bind-Value="_risk" Min="0" Max="100" Step="5" Color="Color.Tertiary" />
+
+                <MudSelect T="string" @bind-Value="_model.CompanySize" Label="Company Size" Variant="Variant.Outlined">
+                    @foreach (var s in Models.Enums.CompanySize.All)
+                    {
+                        <MudSelectItem T="string" Value="@s">@s</MudSelectItem>
+                    }
+                </MudSelect>
+
+                <MudSelect T="string" @bind-Value="_model.WorkType" Label="Work Type" Variant="Variant.Outlined">
+                    @foreach (var wt in Models.Enums.WorkType.All)
+                    {
+                        <MudSelectItem T="string" Value="@wt">@wt</MudSelectItem>
+                    }
+                </MudSelect>
+
+                <MudTextField T="string" @bind-Value="_model.Location" Label="Location" Variant="Variant.Outlined" />
+                <MudSwitch T="bool" @bind-Value="_relocation" Label="Open to relocation" Color="Color.Primary" />
+                <MudTextField T="string" @bind-Value="_model.ExpectedSalary" Label="Expected Salary" Variant="Variant.Outlined" />
+
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="_saving" OnClick="Save">
+                    @if (_saving) { <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="mr-2" /> }
+                    Save Changes
+                </MudButton>
+            </MudStack>
+        </MudPaper>
+    }
+</MudContainer>
+
+@code {
+    private ProfileUpdateRequest _model = new();
+    private bool _loading = true;
+    private bool _saving;
+    private int _collab = 50, _struct = 50, _risk = 50;
+    private bool _relocation;
+    private List<string> _passions = [], _softSkills = [], _industries = [], _languages = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var status = await ApiClient.GetCandidateOnboardingAsync();
+            if (status.Profile != null)
+            {
+                var p = status.Profile;
+                _model = new ProfileUpdateRequest
+                {
+                    TargetRole = p.TargetRole,
+                    Passions = p.Passions,
+                    SoftSkills = p.SoftSkills,
+                    TargetIndustries = p.TargetIndustries,
+                    Languages = p.Languages,
+                    CompanySize = p.CompanySize,
+                    WorkType = p.WorkType,
+                    Location = p.Location,
+                    ExpectedSalary = p.ExpectedSalary
+                };
+                _collab = p.CollaborationScore ?? 50;
+                _struct = p.StructureScore ?? 50;
+                _risk = p.RiskScore ?? 50;
+                _relocation = p.OpenToRelocation;
+                _passions = p.Passions?.ToList() ?? [];
+                _softSkills = p.SoftSkills?.ToList() ?? [];
+                _industries = p.TargetIndustries?.ToList() ?? [];
+                _languages = p.Languages?.ToList() ?? [];
+            }
+        }
+        catch
+        {
+            Snackbar.Add("Could not load profile.", Severity.Error);
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task Save()
+    {
+        _saving = true;
+        _model.CollaborationScore = _collab;
+        _model.StructureScore = _struct;
+        _model.RiskScore = _risk;
+        _model.OpenToRelocation = _relocation;
+
+        try
+        {
+            await ApiClient.UpdateCandidateProfileAsync(_model);
+            Snackbar.Add("Profile updated!", Severity.Success);
+        }
+        catch
+        {
+            Snackbar.Add("Could not save profile.", Severity.Error);
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+}

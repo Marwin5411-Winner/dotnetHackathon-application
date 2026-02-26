@@ -1,0 +1,121 @@
+@page "/register"
+@layout Vocaiton.Shared.LoginLayout
+@inject AuthService AuthService
+@inject NavigationManager Navigation
+
+<MudPaper Class="pa-8" Style="width: 100%; max-width: 440px;" Elevation="0">
+    <MudStack Spacing="1" Class="mb-6">
+        <MudText Typo="Typo.h4">Create account</MudText>
+        <MudText Typo="Typo.body2" Style="opacity: 0.6;">Get started with Vocaiton</MudText>
+    </MudStack>
+
+    @if (!string.IsNullOrEmpty(_error))
+    {
+        <MudAlert Severity="Severity.Error" Class="mb-4" ShowCloseIcon="true" Dense="true"
+                  CloseIconClicked="() => _error = null">@_error</MudAlert>
+    }
+
+    <MudStack Spacing="3">
+        <div>
+            <MudText Typo="Typo.caption" Class="mb-2" Style="font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; opacity: 0.5;">
+                I am...
+            </MudText>
+            <MudToggleGroup T="string" @bind-Value="_appMode" Color="Color.Primary" CheckMark="true"
+                            Style="width:100%;" Class="d-flex">
+                <MudToggleItem Value="@("recruitee")" Text="Looking for a job" />
+                <MudToggleItem Value="@("recruiter")" Text="Hiring talent" />
+            </MudToggleGroup>
+        </div>
+
+        <MudTextField @bind-Value="_email" Label="Email" Variant="Variant.Outlined"
+                      InputType="InputType.Email" Margin="Margin.Dense" />
+        <MudTextField @bind-Value="_password" Label="Password" Variant="Variant.Outlined"
+                      InputType="@(_showPassword ? InputType.Text : InputType.Password)"
+                      HelperText="Minimum 8 characters" Margin="Margin.Dense"
+                      Adornment="Adornment.End"
+                      AdornmentIcon="@(_showPassword ? Icons.Material.Rounded.VisibilityOff : Icons.Material.Rounded.Visibility)"
+                      OnAdornmentClick="() => _showPassword = !_showPassword" />
+        <MudTextField @bind-Value="_confirmPassword" Label="Confirm Password" Variant="Variant.Outlined"
+                      InputType="@(_showPassword ? InputType.Text : InputType.Password)"
+                      Margin="Margin.Dense" />
+
+        @if (!string.IsNullOrEmpty(_validationError))
+        {
+            <MudText Color="Color.Error" Typo="Typo.caption">@_validationError</MudText>
+        }
+
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth="true"
+                   Disabled="_loading" OnClick="HandleRegister" Size="Size.Large">
+            @if (_loading)
+            {
+                <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="mr-2" />
+            }
+            Create Account
+        </MudButton>
+    </MudStack>
+
+    <MudStack Row="true" Justify="Justify.Center" Class="mt-6">
+        <MudText Typo="Typo.body2" Style="opacity: 0.6;">Already have an account?</MudText>
+        <MudLink Href="/login" Typo="Typo.body2" Style="font-weight: 600;">Sign In</MudLink>
+    </MudStack>
+</MudPaper>
+
+@code {
+    private string _email = "";
+    private string _password = "";
+    private string _confirmPassword = "";
+    private string _appMode = "recruitee";
+    private bool _showPassword;
+    private bool _loading;
+    private string? _error;
+    private string? _validationError;
+
+    private async Task HandleRegister()
+    {
+        _validationError = null;
+        _error = null;
+
+        if (string.IsNullOrWhiteSpace(_appMode))
+        {
+            _validationError = "Please select a role.";
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(_email) || !_email.Contains('@'))
+        {
+            _validationError = "Please enter a valid email.";
+            return;
+        }
+        if (_password.Length < 8)
+        {
+            _validationError = "Password must be at least 8 characters.";
+            return;
+        }
+        if (_password != _confirmPassword)
+        {
+            _validationError = "Passwords do not match.";
+            return;
+        }
+
+        _loading = true;
+        try
+        {
+            var result = await AuthService.RegisterAsync(_email, _password, _appMode);
+            if (result.User.IsCandidate)
+                Navigation.NavigateTo("/candidate/onboarding");
+            else if (result.User.IsEmployer)
+                Navigation.NavigateTo("/employer/onboarding");
+        }
+        catch (ApiException ex)
+        {
+            _error = ex.StatusCode == 409 ? "An account with this email already exists." : "Registration failed. Please try again.";
+        }
+        catch (Exception)
+        {
+            _error = "Could not connect to the server.";
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+}

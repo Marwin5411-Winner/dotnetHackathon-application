@@ -1,0 +1,45 @@
+@page "/"
+@inject AuthService AuthService
+@inject ApiClient ApiClient
+@inject NavigationManager Navigation
+
+@code {
+    protected override async Task OnInitializedAsync()
+    {
+        var user = await AuthService.GetStoredUserAsync();
+        if (user == null)
+        {
+            Navigation.NavigateTo("/login");
+            return;
+        }
+
+        if (user.IsCandidate)
+        {
+            try
+            {
+                var status = await ApiClient.GetCandidateOnboardingAsync();
+                Navigation.NavigateTo(status.IsOnboardingComplete ? "/candidate/dashboard" : "/candidate/onboarding");
+            }
+            catch
+            {
+                Navigation.NavigateTo("/candidate/onboarding");
+            }
+        }
+        else if (user.IsEmployer)
+        {
+            try
+            {
+                var status = await ApiClient.GetEmployerOnboardingAsync();
+                Navigation.NavigateTo(status.IsOnboardingComplete ? "/employer/dashboard" : "/employer/onboarding");
+            }
+            catch
+            {
+                Navigation.NavigateTo("/employer/onboarding");
+            }
+        }
+        else
+        {
+            Navigation.NavigateTo("/login");
+        }
+    }
+}

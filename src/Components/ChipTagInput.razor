@@ -1,0 +1,49 @@
+@namespace Vocaiton.Components
+
+<MudStack Spacing="2">
+    @if (!string.IsNullOrEmpty(Label))
+    {
+        <MudText Typo="Typo.caption" Style="font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; opacity: 0.5;">
+            @Label
+        </MudText>
+    }
+    <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1" Class="flex-wrap">
+        @foreach (var tag in Values)
+        {
+            <MudChip T="string" Style="background: #CBFB51; color: #0A0A0A; font-weight: 600;"
+                     OnClose="() => RemoveTag(tag)">@tag</MudChip>
+        }
+    </MudStack>
+    <MudTextField T="string" @bind-Value="_inputValue" Label="@Placeholder"
+                  Variant="Variant.Outlined" Margin="Margin.Dense"
+                  OnKeyUp="OnKeyUp" Immediate="true" />
+</MudStack>
+
+@code {
+    [Parameter] public List<string> Values { get; set; } = [];
+    [Parameter] public EventCallback<List<string>> ValuesChanged { get; set; }
+    [Parameter] public string? Label { get; set; }
+    [Parameter] public string Placeholder { get; set; } = "Type and press Enter...";
+
+    private string _inputValue = "";
+
+    private async Task OnKeyUp(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter" && !string.IsNullOrWhiteSpace(_inputValue))
+        {
+            var tag = _inputValue.Trim();
+            if (!Values.Contains(tag))
+            {
+                Values.Add(tag);
+                await ValuesChanged.InvokeAsync(Values);
+            }
+            _inputValue = "";
+        }
+    }
+
+    private async Task RemoveTag(string tag)
+    {
+        Values.Remove(tag);
+        await ValuesChanged.InvokeAsync(Values);
+    }
+}

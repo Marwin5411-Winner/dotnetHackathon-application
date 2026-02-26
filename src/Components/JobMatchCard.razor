@@ -1,0 +1,57 @@
+@namespace Vocaiton.Components
+
+<MudCard Elevation="0" Class="mb-3">
+    <MudCardContent>
+        <MudStack Row="true" AlignItems="AlignItems.Start" Justify="Justify.SpaceBetween">
+            <MudStack Spacing="0">
+                <MudText Typo="Typo.h6">@Match.Title</MudText>
+                <MudText Typo="Typo.caption" Style="opacity: 0.5; font-weight: 600;">
+                    @(Match.ExternalCompanyName ?? "Internal posting")
+                </MudText>
+            </MudStack>
+            <MudChip T="string" Style="@GetMatchChipStyle()" Size="Size.Small">
+                @($"{Match.Similarity * 100:F0}%")
+            </MudChip>
+        </MudStack>
+
+        <MudProgressLinear Value="@(Match.Similarity * 100)" Color="@GetMatchColor()"
+                           Rounded="true" Size="Size.Small" Class="my-3" />
+
+        @if (!string.IsNullOrEmpty(Match.MatchReason))
+        {
+            <MudText Typo="Typo.body2" Class="mb-2" Style="opacity: 0.7; line-height: 1.5;">@Match.MatchReason</MudText>
+        }
+
+        <MudText Typo="Typo.body2" Style="opacity: 0.5; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;">
+            @Match.Description
+        </MudText>
+    </MudCardContent>
+    <MudCardActions Class="px-4 pb-4">
+        <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Rounded.BookmarkBorder"
+                   Size="Size.Small" OnClick="() => OnSave.InvokeAsync(Match)">Save</MudButton>
+        <MudSpacer />
+        @if (!string.IsNullOrEmpty(Match.ApplyLink))
+        {
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Rounded.Send"
+                       Size="Size.Small" OnClick="() => OnApply.InvokeAsync(Match)">Apply</MudButton>
+        }
+    </MudCardActions>
+</MudCard>
+
+@code {
+    [Parameter, EditorRequired] public JobMatchDto Match { get; set; } = default!;
+    [Parameter] public EventCallback<JobMatchDto> OnSave { get; set; }
+    [Parameter] public EventCallback<JobMatchDto> OnApply { get; set; }
+
+    private Color GetMatchColor() => Match.Similarity switch
+    {
+        >= 0.8 => Color.Success,
+        >= 0.6 => Color.Info,
+        >= 0.4 => Color.Warning,
+        _ => Color.Error
+    };
+
+    private string GetMatchChipStyle() => Match.Similarity >= 0.7
+        ? "background: #CBFB51; color: #0A0A0A; font-weight: 700;"
+        : "background: rgba(81,118,251,0.1); color: #5176FB; font-weight: 700;";
+}

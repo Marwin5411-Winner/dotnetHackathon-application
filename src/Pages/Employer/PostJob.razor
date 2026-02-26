@@ -1,0 +1,63 @@
+@page "/employer/jobs/new"
+@attribute [Authorize]
+@inject ApiClient ApiClient
+@inject NavigationManager Navigation
+@inject ISnackbar Snackbar
+
+<MudContainer MaxWidth="MaxWidth.Small" Class="mt-4">
+    <MudText Typo="Typo.h4" Class="mb-4">Post a New Job</MudText>
+
+    <MudPaper Class="pa-4" Elevation="1">
+        <EditForm Model="_model" OnValidSubmit="HandleSubmit">
+            <DataAnnotationsValidator />
+            <MudStack Spacing="3">
+                <MudTextField @bind-Value="_model.Title" Label="Job Title"
+                              Variant="Variant.Outlined" For="@(() => _model.Title)" />
+
+                <MudTextField @bind-Value="_model.Description" Label="Job Description"
+                              Variant="Variant.Outlined" Lines="8"
+                              For="@(() => _model.Description)" />
+
+                <MudTextField @bind-Value="_model.ApplyLink" Label="Apply Link (optional)"
+                              Variant="Variant.Outlined" Placeholder="https://..." />
+
+                <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary"
+                           FullWidth="true" Disabled="_submitting">
+                    @if (_submitting)
+                    {
+                        <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="mr-2" />
+                    }
+                    Post Job
+                </MudButton>
+            </MudStack>
+        </EditForm>
+    </MudPaper>
+</MudContainer>
+
+@code {
+    private readonly CreateJobRequest _model = new();
+    private bool _submitting;
+
+    private async Task HandleSubmit()
+    {
+        _submitting = true;
+        try
+        {
+            await ApiClient.CreateJobAsync(_model);
+            Snackbar.Add("Job posted!", Severity.Success);
+            Navigation.NavigateTo("/employer/jobs");
+        }
+        catch (ApiException ex)
+        {
+            Snackbar.Add($"Error: {ex.Message}", Severity.Error);
+        }
+        catch
+        {
+            Snackbar.Add("Could not connect to the server.", Severity.Error);
+        }
+        finally
+        {
+            _submitting = false;
+        }
+    }
+}

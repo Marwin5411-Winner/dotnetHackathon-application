@@ -1,0 +1,19 @@
+@inherits LayoutComponentBase
+
+<MudLayout>
+    <MudMainContent>
+        <MudContainer MaxWidth="MaxWidth.Small" Class="d-flex flex-column align-center justify-center"
+                      Style="min-height: 100vh; padding-top: 48px; padding-bottom: 48px;">
+            <MudStack AlignItems="AlignItems.Center" Spacing="1" Class="mb-8">
+                <MudText Typo="Typo.h2" Color="Color.Primary"
+                         Style="font-weight: 900; letter-spacing: -0.04em;">
+                    vocaiton
+                </MudText>
+                <MudText Typo="Typo.caption" Style="letter-spacing: 0.15em; text-transform: uppercase; opacity: 0.5; font-weight: 600;">
+                    Your next move starts here
+                </MudText>
+            </MudStack>
+            @Body
+        </MudContainer>
+    </MudMainContent>
+</MudLayout>

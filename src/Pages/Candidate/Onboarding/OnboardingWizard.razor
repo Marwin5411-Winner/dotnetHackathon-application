@@ -1,0 +1,123 @@
+@page "/candidate/onboarding"
+@attribute [Authorize]
+@inject ApiClient ApiClient
+@inject NavigationManager Navigation
+@inject ISnackbar Snackbar
+
+<MudContainer MaxWidth="MaxWidth.Medium" Class="mt-4">
+    <MudText Typo="Typo.h4" Class="mb-4">Complete Your Profile</MudText>
+
+    <MudStepper @bind-ActiveIndex="_activeStep">
+        <MudStep Title="Resume">
+            <Step0_ResumeUpload OnResumeUploaded="OnResumeUploaded" />
+            <MudStack Row="true" Justify="Justify.FlexEnd" Class="mt-4">
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="NextStep">
+                    Next
+                </MudButton>
+            </MudStack>
+        </MudStep>
+
+        <MudStep Title="Passions & Skills">
+            <Step1_PassionsSkills @bind-Passions="_model.Passions" @bind-SoftSkills="_model.SoftSkills" />
+            <MudStack Row="true" Justify="Justify.SpaceBetween" Class="mt-4">
+                <MudButton Variant="Variant.Text" OnClick="PrevStep">Back</MudButton>
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="NextStep">Next</MudButton>
+            </MudStack>
+        </MudStep>
+
+        <MudStep Title="Work Style">
+            <Step2_WorkStyle @bind-CollaborationScore="_model.CollaborationScore"
+                             @bind-StructureScore="_model.StructureScore"
+                             @bind-RiskScore="_model.RiskScore" />
+            <MudStack Row="true" Justify="Justify.SpaceBetween" Class="mt-4">
+                <MudButton Variant="Variant.Text" OnClick="PrevStep">Back</MudButton>
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="NextStep">Next</MudButton>
+            </MudStack>
+        </MudStep>
+
+        <MudStep Title="Job Preferences">
+            <Step3_JobPreferences @bind-TargetRole="_model.TargetRole"
+                                  @bind-TargetIndustries="_model.TargetIndustries"
+                                  @bind-CompanySize="_model.CompanySize" />
+            <MudStack Row="true" Justify="Justify.SpaceBetween" Class="mt-4">
+                <MudButton Variant="Variant.Text" OnClick="PrevStep">Back</MudButton>
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="NextStep">Next</MudButton>
+            </MudStack>
+        </MudStep>
+
+        <MudStep Title="Logistics">
+            <Step4_Logistics @bind-WorkType="_model.WorkType"
+                             @bind-Location="_model.Location"
+                             @bind-OpenToRelocation="_model.OpenToRelocation"
+                             @bind-ExpectedSalary="_model.ExpectedSalary" />
+            <MudStack Row="true" Justify="Justify.SpaceBetween" Class="mt-4">
+                <MudButton Variant="Variant.Text" OnClick="PrevStep">Back</MudButton>
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="NextStep">Next</MudButton>
+            </MudStack>
+        </MudStep>
+
+        <MudStep Title="Languages">
+            <Step5_Languages @bind-Languages="_model.Languages" />
+            <MudStack Row="true" Justify="Justify.SpaceBetween" Class="mt-4">
+                <MudButton Variant="Variant.Text" OnClick="PrevStep">Back</MudButton>
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="_submitting"
+                           OnClick="Submit">
+                    @if (_submitting)
+                    {
+                        <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="mr-2" />
+                    }
+                    Complete Setup
+                </MudButton>
+            </MudStack>
+        </MudStep>
+    </MudStepper>
+</MudContainer>
+
+@code {
+    private int _activeStep;
+    private bool _submitting;
+    private readonly OnboardingRequest _model = new()
+    {
+        Passions = [],
+        SoftSkills = [],
+        CollaborationScore = 50,
+        StructureScore = 50,
+        RiskScore = 50,
+        TargetIndustries = [],
+        Languages = []
+    };
+
+    private string? _resumeFilePath;
+
+    private void NextStep() => _activeStep++;
+    private void PrevStep() => _activeStep--;
+
+    private void OnResumeUploaded(string? filePath)
+    {
+        _resumeFilePath = filePath;
+        _model.ResumeFilePath = filePath;
+    }
+
+    private async Task Submit()
+    {
+        _submitting = true;
+        try
+        {
+            await ApiClient.SubmitCandidateOnboardingAsync(_model);
+            Snackbar.Add("Profile created! Finding your matches...", Severity.Success);
+            Navigation.NavigateTo("/candidate/dashboard");
+        }
+        catch (ApiException ex)
+        {
+            Snackbar.Add($"Error: {ex.Message}", Severity.Error);
+        }
+        catch
+        {
+            Snackbar.Add("Could not connect to the server.", Severity.Error);
+        }
+        finally
+        {
+            _submitting = false;
+        }
+    }
+}

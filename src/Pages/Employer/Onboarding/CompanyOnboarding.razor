@@ -1,0 +1,109 @@
+@page "/employer/onboarding"
+@attribute [Authorize]
+@inject ApiClient ApiClient
+@inject NavigationManager Navigation
+@inject ISnackbar Snackbar
+
+<MudContainer MaxWidth="MaxWidth.Small" Class="mt-4">
+    <MudText Typo="Typo.h4" Class="mb-4">Set Up Your Company</MudText>
+
+    @if (_loading)
+    {
+        <MudSkeleton SkeletonType="SkeletonType.Rectangle" Height="400px" />
+    }
+    else
+    {
+        <MudPaper Class="pa-4" Elevation="1">
+            <EditForm Model="_model" OnValidSubmit="HandleSubmit">
+                <DataAnnotationsValidator />
+                <MudStack Spacing="3">
+                    <MudTextField @bind-Value="_model.CompanyName" Label="Company Name"
+                                  Variant="Variant.Outlined" For="@(() => _model.CompanyName)" />
+
+                    <MudTextField @bind-Value="_model.Description" Label="Description"
+                                  Variant="Variant.Outlined" Lines="4" />
+
+                    <MudTextField @bind-Value="_model.WebsiteUrl" Label="Website URL"
+                                  Variant="Variant.Outlined" Placeholder="https://..." />
+
+                    <MudTextField @bind-Value="_model.Industry" Label="Industry"
+                                  Variant="Variant.Outlined" Placeholder="e.g. Technology, Healthcare" />
+
+                    <MudTextField @bind-Value="_model.LogoUrl" Label="Logo URL"
+                                  Variant="Variant.Outlined" Placeholder="https://..." />
+
+                    <MudSelect T="string" @bind-Value="_model.Size" Label="Company Size"
+                               Variant="Variant.Outlined">
+                        @foreach (var size in CompanySize.All)
+                        {
+                            <MudSelectItem T="string" Value="@size">@size employees</MudSelectItem>
+                        }
+                    </MudSelect>
+
+                    <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary"
+                               FullWidth="true" Disabled="_submitting">
+                        @if (_submitting)
+                        {
+                            <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="mr-2" />
+                        }
+                        Complete Setup
+                    </MudButton>
+                </MudStack>
+            </EditForm>
+        </MudPaper>
+    }
+</MudContainer>
+
+@code {
+    private CompanyOnboardingRequest _model = new();
+    private bool _loading = true;
+    private bool _submitting;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var status = await ApiClient.GetEmployerOnboardingAsync();
+            if (status.Company != null)
+            {
+                _model = new CompanyOnboardingRequest
+                {
+                    CompanyName = status.Company.CompanyName,
+                    Description = status.Company.Description,
+                    WebsiteUrl = status.Company.WebsiteUrl,
+                    Industry = status.Company.Industry,
+                    LogoUrl = status.Company.LogoUrl,
+                    Size = status.Company.Size
+                };
+            }
+        }
+        catch { }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task HandleSubmit()
+    {
+        _submitting = true;
+        try
+        {
+            await ApiClient.SubmitEmployerOnboardingAsync(_model);
+            Snackbar.Add("Company profile created!", Severity.Success);
+            Navigation.NavigateTo("/employer/dashboard");
+        }
+        catch (ApiException ex)
+        {
+            Snackbar.Add($"Error: {ex.Message}", Severity.Error);
+        }
+        catch
+        {
+            Snackbar.Add("Could not connect to the server.", Severity.Error);
+        }
+        finally
+        {
+            _submitting = false;
+        }
+    }
+}

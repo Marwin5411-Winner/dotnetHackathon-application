@@ -1,0 +1,70 @@
+@page "/candidate/applications"
+@attribute [Authorize]
+@inject ApiClient ApiClient
+@inject ISnackbar Snackbar
+
+<MudContainer MaxWidth="MaxWidth.ExtraLarge">
+    <MudText Typo="Typo.h4" Class="mb-4">My Applications</MudText>
+
+    @if (_loading)
+    {
+        <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+    }
+    else
+    {
+        <KanbanBoard TItem="ApplicationDto" Items="_applications" Zones="_zones"
+                     ItemsSelector="@((item, zone) => item.Status == zone)"
+                     OnItemDropped="OnDrop">
+            <ItemTemplate>
+                <KanbanCard Title="@context.JobTitle"
+                            Subtitle="@context.Status"
+                            Notes="@context.Notes" />
+            </ItemTemplate>
+        </KanbanBoard>
+    }
+</MudContainer>
+
+@code {
+    private List<ApplicationDto> _applications = [];
+    private bool _loading = true;
+    private readonly string[] _zones = ["Saved", "Applied", "Interviewing", "Offer", "Rejected"];
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var result = await ApiClient.GetCandidateApplicationsAsync();
+            _applications = result.Applications;
+        }
+        catch
+        {
+            Snackbar.Add("Could not load applications.", Severity.Error);
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task OnDrop(MudItemDropInfo<ApplicationDto> info)
+    {
+        if (info.Item == null) return;
+
+        var oldStatus = info.Item.Status;
+        info.Item.Status = info.DropzoneIdentifier;
+
+        try
+        {
+            await ApiClient.UpdateApplicationAsync(info.Item.Id, new UpdateApplicationRequest
+            {
+                Status = info.DropzoneIdentifier
+            });
+            Snackbar.Add($"Moved to {info.DropzoneIdentifier}", Severity.Info);
+        }
+        catch
+        {
+            info.Item.Status = oldStatus;
+            Snackbar.Add("Could not update status.", Severity.Error);
+        }
+    }
+}

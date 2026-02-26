@@ -1,0 +1,70 @@
+@namespace Vocaiton.Components
+
+<MudFileUpload T="IBrowserFile" Accept="@Accept" FilesChanged="OnFileSelected" MaximumFileCount="1">
+    <ActivatorContent>
+        <MudPaper Outlined="true" Class="pa-8 d-flex flex-column align-center justify-center cursor-pointer"
+                  Style="border-style: dashed; min-height: 160px;">
+            @if (_uploading)
+            {
+                <MudProgressCircular Indeterminate="true" Class="mb-2" />
+                <MudText Typo="Typo.body2">Uploading...</MudText>
+            }
+            else if (_selectedFile != null)
+            {
+                <MudIcon Icon="@Icons.Material.Filled.Description" Size="Size.Large" Color="Color.Primary" />
+                <MudText Typo="Typo.body1" Class="mt-2">@_selectedFile.Name</MudText>
+                <MudText Typo="Typo.caption" Color="Color.Secondary">@FormatSize(_selectedFile.Size)</MudText>
+            }
+            else
+            {
+                <MudIcon Icon="@Icons.Material.Filled.CloudUpload" Size="Size.Large" Color="Color.Default" />
+                <MudText Typo="Typo.body1" Class="mt-2">@Label</MudText>
+                <MudText Typo="Typo.caption" Color="Color.Secondary">@HelpText</MudText>
+            }
+        </MudPaper>
+    </ActivatorContent>
+</MudFileUpload>
+
+@if (!string.IsNullOrEmpty(_error))
+{
+    <MudText Color="Color.Error" Typo="Typo.caption" Class="mt-1">@_error</MudText>
+}
+
+@code {
+    [Parameter] public string Label { get; set; } = "Drop a file here or click to browse";
+    [Parameter] public string HelpText { get; set; } = "PDF or plain text, max 5 MB";
+    [Parameter] public string Accept { get; set; } = ".pdf,.txt";
+    [Parameter] public long MaxSize { get; set; } = 5 * 1024 * 1024;
+    [Parameter] public EventCallback<IBrowserFile> OnFileChosen { get; set; }
+
+    private IBrowserFile? _selectedFile;
+    private bool _uploading;
+    private string? _error;
+
+    public void SetUploading(bool uploading)
+    {
+        _uploading = uploading;
+        StateHasChanged();
+    }
+
+    private async Task OnFileSelected(IBrowserFile file)
+    {
+        _error = null;
+
+        if (file.Size > MaxSize)
+        {
+            _error = $"File exceeds {FormatSize(MaxSize)} limit.";
+            return;
+        }
+
+        _selectedFile = file;
+        await OnFileChosen.InvokeAsync(file);
+    }
+
+    private static string FormatSize(long bytes)
+    {
+        if (bytes < 1024) return $"{bytes} B";
+        if (bytes < 1024 * 1024) return $"{bytes / 1024.0:F1} KB";
+        return $"{bytes / (1024.0 * 1024.0):F1} MB";
+    }
+}

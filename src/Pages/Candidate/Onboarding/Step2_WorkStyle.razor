@@ -1,0 +1,60 @@
+<MudStack Spacing="4" Class="mt-2">
+    <MudText Typo="Typo.h6">Work Style</MudText>
+    <MudText Typo="Typo.body2" Color="Color.Secondary">
+        Adjust the sliders to describe how you prefer to work.
+    </MudText>
+
+    <div>
+        <MudStack Row="true" Justify="Justify.SpaceBetween">
+            <MudText Typo="Typo.caption">Solo</MudText>
+            <MudText Typo="Typo.subtitle2">Collaboration</MudText>
+            <MudText Typo="Typo.caption">Team-oriented</MudText>
+        </MudStack>
+        <MudSlider T="int" Value="_collaboration" ValueChanged="OnCollaborationChanged"
+                   Min="0" Max="100" Step="5" Color="Color.Primary" />
+    </div>
+
+    <div>
+        <MudStack Row="true" Justify="Justify.SpaceBetween">
+            <MudText Typo="Typo.caption">Creative / Flexible</MudText>
+            <MudText Typo="Typo.subtitle2">Structure</MudText>
+            <MudText Typo="Typo.caption">Organized / Structured</MudText>
+        </MudStack>
+        <MudSlider T="int" Value="_structure" ValueChanged="OnStructureChanged"
+                   Min="0" Max="100" Step="5" Color="Color.Secondary" />
+    </div>
+
+    <div>
+        <MudStack Row="true" Justify="Justify.SpaceBetween">
+            <MudText Typo="Typo.caption">Risk Averse</MudText>
+            <MudText Typo="Typo.subtitle2">Risk Tolerance</MudText>
+            <MudText Typo="Typo.caption">Risk Taking</MudText>
+        </MudStack>
+        <MudSlider T="int" Value="_risk" ValueChanged="OnRiskChanged"
+                   Min="0" Max="100" Step="5" Color="Color.Tertiary" />
+    </div>
+</MudStack>
+
+@code {
+    [Parameter] public int? CollaborationScore { get; set; }
+    [Parameter] public EventCallback<int?> CollaborationScoreChanged { get; set; }
+    [Parameter] public int? StructureScore { get; set; }
+    [Parameter] public EventCallback<int?> StructureScoreChanged { get; set; }
+    [Parameter] public int? RiskScore { get; set; }
+    [Parameter] public EventCallback<int?> RiskScoreChanged { get; set; }
+
+    private int _collaboration = 50;
+    private int _structure = 50;
+    private int _risk = 50;
+
+    protected override void OnParametersSet()
+    {
+        _collaboration = CollaborationScore ?? 50;
+        _structure = StructureScore ?? 50;
+        _risk = RiskScore ?? 50;
+    }
+
+    private async Task OnCollaborationChanged(int val) { _collaboration = val; await CollaborationScoreChanged.InvokeAsync(val); }
+    private async Task OnStructureChanged(int val) { _structure = val; await StructureScoreChanged.InvokeAsync(val); }
+    private async Task OnRiskChanged(int val) { _risk = val; await RiskScoreChanged.InvokeAsync(val); }
+}

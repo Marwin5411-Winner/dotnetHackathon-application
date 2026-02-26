@@ -1,0 +1,79 @@
+@page "/employer/jobs"
+@attribute [Authorize]
+@inject ApiClient ApiClient
+@inject ISnackbar Snackbar
+
+<MudContainer MaxWidth="MaxWidth.Large">
+    <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="mb-4">
+        <MudText Typo="Typo.h4">Your Jobs</MudText>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add"
+                   Href="/employer/jobs/new">Post Job</MudButton>
+    </MudStack>
+
+    @if (_loading)
+    {
+        <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+    }
+    else if (_jobs.Count == 0)
+    {
+        <MudAlert Severity="Severity.Info">
+            No jobs posted yet. Click "Post Job" to get started.
+        </MudAlert>
+    }
+    else
+    {
+        <MudTable Items="_jobs" Hover="true" Striped="true" Dense="true">
+            <HeaderContent>
+                <MudTh>Title</MudTh>
+                <MudTh>Status</MudTh>
+                <MudTh>Created</MudTh>
+                <MudTh>Apply Link</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd DataLabel="Title">@context.Title</MudTd>
+                <MudTd DataLabel="Status">
+                    <MudChip T="string" Size="Size.Small" Color="@GetStatusColor(context.Status)">
+                        @context.Status
+                    </MudChip>
+                </MudTd>
+                <MudTd DataLabel="Created">@(context.CreatedAt?.ToString("MMM dd, yyyy") ?? "—")</MudTd>
+                <MudTd DataLabel="Apply Link">
+                    @if (!string.IsNullOrEmpty(context.ApplyLink))
+                    {
+                        <MudLink Href="@context.ApplyLink" Target="_blank">Link</MudLink>
+                    }
+                </MudTd>
+            </RowTemplate>
+        </MudTable>
+    }
+</MudContainer>
+
+@code {
+    private List<JobDto> _jobs = [];
+    private bool _loading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var result = await ApiClient.GetJobsAsync();
+            _jobs = result.Jobs;
+        }
+        catch
+        {
+            Snackbar.Add("Could not load jobs.", Severity.Error);
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private static Color GetStatusColor(string status) => status switch
+    {
+        "open" => Color.Success,
+        "draft" => Color.Default,
+        "closed" => Color.Error,
+        _ => Color.Default
+    };
+}

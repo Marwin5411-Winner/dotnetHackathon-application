@@ -1,0 +1,39 @@
+@namespace Vocaiton.Components
+@typeparam TItem
+
+<MudDropContainer T="TItem" Items="Items" ItemsSelector="@ItemsSelector"
+                  ItemDropped="OnItemDropped" Class="d-flex flex-row gap-4" Style="overflow-x: auto; padding-bottom: 8px;">
+    <ChildContent>
+        @foreach (var zone in Zones)
+        {
+            <MudPaper Elevation="0" Class="flex-shrink-0 pa-3 kanban-zone"
+                      Style="width: 240px; min-height: 420px;">
+                <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-3 px-1">
+                    <MudText Typo="Typo.subtitle2" Style="font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; opacity: 0.6; font-size: 0.7rem;">
+                        @zone
+                    </MudText>
+                    <MudSpacer />
+                    <MudChip T="string" Size="Size.Small"
+                             Style="background: rgba(81,118,251,0.08); font-size: 0.65rem; min-height: 20px; font-weight: 700;">
+                        @GetZoneCount(zone)
+                    </MudChip>
+                </MudStack>
+                <MudDropZone T="TItem" Identifier="@zone" AllowReorder="true"
+                             Style="min-height: 80px;" />
+            </MudPaper>
+        }
+    </ChildContent>
+    <ItemRenderer>
+        @ItemTemplate!(context)
+    </ItemRenderer>
+</MudDropContainer>
+
+@code {
+    [Parameter, EditorRequired] public List<TItem> Items { get; set; } = [];
+    [Parameter, EditorRequired] public string[] Zones { get; set; } = [];
+    [Parameter, EditorRequired] public Func<TItem, string, bool> ItemsSelector { get; set; } = default!;
+    [Parameter, EditorRequired] public RenderFragment<TItem>? ItemTemplate { get; set; }
+    [Parameter] public EventCallback<MudItemDropInfo<TItem>> OnItemDropped { get; set; }
+
+    private int GetZoneCount(string zone) => Items.Count(i => ItemsSelector(i, zone));
+}

@@ -1,0 +1,121 @@
+@page "/login"
+@layout Vocaiton.Shared.LoginLayout
+@inject AuthService AuthService
+@inject ApiClient ApiClient
+@inject NavigationManager Navigation
+
+<MudPaper Class="pa-8" Style="width: 100%; max-width: 440px;" Elevation="0">
+    <MudStack Spacing="1" Class="mb-6">
+        <MudText Typo="Typo.h4">Welcome back</MudText>
+        <MudText Typo="Typo.body2" Style="opacity: 0.6;">Sign in to your account</MudText>
+    </MudStack>
+
+    @if (!string.IsNullOrEmpty(_error))
+    {
+        <MudAlert Severity="Severity.Error" Class="mb-4" ShowCloseIcon="true" Dense="true"
+                  CloseIconClicked="() => _error = null">@_error</MudAlert>
+    }
+
+    <EditForm Model="_model" OnValidSubmit="HandleLogin">
+        <DataAnnotationsValidator />
+        <MudStack Spacing="3">
+            <MudTextField @bind-Value="_model.Email" Label="Email" Variant="Variant.Outlined"
+                          InputType="InputType.Email" For="@(() => _model.Email)"
+                          Margin="Margin.Dense" />
+            <MudTextField @bind-Value="_model.Password" Label="Password" Variant="Variant.Outlined"
+                          InputType="@(_showPassword ? InputType.Text : InputType.Password)"
+                          For="@(() => _model.Password)" Margin="Margin.Dense"
+                          Adornment="Adornment.End"
+                          AdornmentIcon="@(_showPassword ? Icons.Material.Rounded.VisibilityOff : Icons.Material.Rounded.Visibility)"
+                          OnAdornmentClick="() => _showPassword = !_showPassword" />
+            <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary"
+                       FullWidth="true" Disabled="_loading" Size="Size.Large">
+                @if (_loading)
+                {
+                    <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="mr-2" />
+                }
+                Sign In
+            </MudButton>
+        </MudStack>
+    </EditForm>
+
+    <MudStack Row="true" Justify="Justify.Center" Class="mt-6">
+        <MudText Typo="Typo.body2" Style="opacity: 0.6;">Don't have an account?</MudText>
+        <MudLink Href="/register" Typo="Typo.body2" Style="font-weight: 600;">Register</MudLink>
+    </MudStack>
+</MudPaper>
+
+@code {
+    private readonly LoginRequest _model = new();
+    private bool _showPassword;
+    private bool _loading;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var user = await AuthService.GetStoredUserAsync();
+        if (user != null)
+        {
+            NavigateByRole(user.IsCandidate, user.IsEmployer);
+        }
+    }
+
+    private async Task HandleLogin()
+    {
+        _loading = true;
+        _error = null;
+        try
+        {
+            var result = await AuthService.LoginAsync(_model.Email, _model.Password);
+            await RedirectAfterAuth(result.User);
+        }
+        catch (ApiException ex)
+        {
+            _error = ex.StatusCode == 401 ? "Invalid email or password." : "Login failed. Please try again.";
+        }
+        catch (Exception)
+        {
+            _error = "Could not connect to the server.";
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task RedirectAfterAuth(UserDto user)
+    {
+        if (user.IsCandidate)
+        {
+            try
+            {
+                var status = await ApiClient.GetCandidateOnboardingAsync();
+                Navigation.NavigateTo(status.IsOnboardingComplete ? "/candidate/dashboard" : "/candidate/onboarding");
+            }
+            catch
+            {
+                Navigation.NavigateTo("/candidate/onboarding");
+            }
+        }
+        else if (user.IsEmployer)
+        {
+            try
+            {
+                var status = await ApiClient.GetEmployerOnboardingAsync();
+                Navigation.NavigateTo(status.IsOnboardingComplete ? "/employer/dashboard" : "/employer/onboarding");
+            }
+            catch
+            {
+                Navigation.NavigateTo("/employer/onboarding");
+            }
+        }
+    }
+
+    private void NavigateByRole(bool isCandidate, bool isEmployer)
+    {
+        if (isCandidate)
+            Navigation.NavigateTo("/candidate/dashboard");
+        else if (isEmployer)
+            Navigation.NavigateTo("/employer/dashboard");
+    }
+}

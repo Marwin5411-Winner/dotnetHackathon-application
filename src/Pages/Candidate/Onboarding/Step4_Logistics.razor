@@ -1,0 +1,41 @@
+<MudStack Spacing="4" Class="mt-2">
+    <MudText Typo="Typo.h6">Logistics</MudText>
+    <MudText Typo="Typo.body2" Color="Color.Secondary">
+        Where and how do you want to work?
+    </MudText>
+
+    <MudSelect T="string" Value="@WorkType" ValueChanged="OnWorkTypeChanged"
+               Label="Work Type" Variant="Variant.Outlined">
+        @foreach (var wt in Models.Enums.WorkType.All)
+        {
+            <MudSelectItem T="string" Value="@wt">@wt</MudSelectItem>
+        }
+    </MudSelect>
+
+    <MudTextField T="string" Value="@Location" ValueChanged="OnLocationChanged"
+                  Label="Preferred Location" Placeholder="e.g. San Francisco, CA"
+                  Variant="Variant.Outlined" />
+
+    <MudSwitch T="bool" Value="@(OpenToRelocation ?? false)" ValueChanged="OnRelocationChanged"
+               Label="Open to relocation" Color="Color.Primary" />
+
+    <MudTextField T="string" Value="@ExpectedSalary" ValueChanged="OnSalaryChanged"
+                  Label="Expected Salary Range" Placeholder="e.g. $80k - $120k"
+                  Variant="Variant.Outlined" />
+</MudStack>
+
+@code {
+    [Parameter] public string? WorkType { get; set; }
+    [Parameter] public EventCallback<string?> WorkTypeChanged { get; set; }
+    [Parameter] public string? Location { get; set; }
+    [Parameter] public EventCallback<string?> LocationChanged { get; set; }
+    [Parameter] public bool? OpenToRelocation { get; set; }
+    [Parameter] public EventCallback<bool?> OpenToRelocationChanged { get; set; }
+    [Parameter] public string? ExpectedSalary { get; set; }
+    [Parameter] public EventCallback<string?> ExpectedSalaryChanged { get; set; }
+
+    private async Task OnWorkTypeChanged(string? val) => await WorkTypeChanged.InvokeAsync(val);
+    private async Task OnLocationChanged(string? val) => await LocationChanged.InvokeAsync(val);
+    private async Task OnRelocationChanged(bool val) => await OpenToRelocationChanged.InvokeAsync(val);
+    private async Task OnSalaryChanged(string? val) => await ExpectedSalaryChanged.InvokeAsync(val);
+}

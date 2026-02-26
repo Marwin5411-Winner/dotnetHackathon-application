@@ -1,0 +1,27 @@
+<MudStack Spacing="4" Class="mt-2">
+    <MudText Typo="Typo.h6">Languages</MudText>
+    <MudText Typo="Typo.body2" Color="Color.Secondary">
+        What languages do you speak?
+    </MudText>
+
+    <ChipTagInput Label="Languages" Placeholder="e.g. English, Spanish..."
+                  Values="_languages" ValuesChanged="OnLanguagesChanged" />
+</MudStack>
+
+@code {
+    [Parameter] public string[]? Languages { get; set; }
+    [Parameter] public EventCallback<string[]> LanguagesChanged { get; set; }
+
+    private List<string> _languages = [];
+
+    protected override void OnParametersSet()
+    {
+        _languages = Languages?.ToList() ?? [];
+    }
+
+    private async Task OnLanguagesChanged(List<string> values)
+    {
+        _languages = values;
+        await LanguagesChanged.InvokeAsync(values.ToArray());
+    }
+}
