@@ -1,0 +1,80 @@
+name: Build Windows
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+
+    steps:
+      # ── Checkout ────────────────────────────────────────────────────────────
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # ── .NET 8 ──────────────────────────────────────────────────────────────
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      # Publish Blazor WASM → dist/wwwroot
+      # The project file is literally named "..csproj" (starts with two dots).
+      # On Windows, "src/..csproj" resolves as "src/../csproj" which is wrong,
+      # so we cd into src/ and reference the file by name directly.
+      - name: Publish Blazor WASM
+        shell: pwsh
+        run: |
+          Set-Location src
+          dotnet publish "..csproj" -c Release -o ../dist
+          Set-Location ..
+          Write-Host "Contents of dist/wwwroot:"
+          Get-ChildItem dist/wwwroot
+
+      # ── Node.js + Tauri CLI ──────────────────────────────────────────────────
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install Tauri CLI
+        run: npm install --save-dev @tauri-apps/cli@^2
+
+      # ── Rust ────────────────────────────────────────────────────────────────
+      - name: Setup Rust (stable)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      # Cache Cargo registry and build artifacts
+      - name: Cache Cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            src-tauri/target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('src-tauri/Cargo.lock') }}
+          restore-keys: ${{ runner.os }}-cargo-
+
+      # ── Tauri build ─────────────────────────────────────────────────────────
+      # Override beforeBuildCommand with "" because dotnet publish already ran above.
+      - name: Build Tauri (Windows)
+        run: npx tauri build --config "{\"build\":{\"beforeBuildCommand\":\"\"}}"
+
+      # ── Upload artifacts ─────────────────────────────────────────────────────
+      - name: Upload NSIS installer (.exe)
+        uses: actions/upload-artifact@v4
+        with:
+          name: vocaiton-windows-setup-exe
+          path: src-tauri/target/release/bundle/nsis/*.exe
+          if-no-files-found: warn
+
+      - name: Upload MSI installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: vocaiton-windows-setup-msi
+          path: src-tauri/target/release/bundle/msi/*.msi
+          if-no-files-found: warn
